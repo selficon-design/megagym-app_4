@@ -779,6 +779,8 @@ body.hand-mode :is(input[type=text], input[type=number], input:not([type]), text
 .tpl-gcmp-ph{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;margin-bottom:8px;}
 .tpl-gcmp-day{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);}
 .tpl-gcmp-dl{font-size:12px;font-weight:700;color:var(--cyan-soft,#8fe3ff);}
+.tpl-gcmp-dprog{margin-top:2px;font-size:10px;font-weight:600;line-height:1.3;color:var(--ink-soft);}
+.tpl-gcmp-cat{font-size:11.5px;font-weight:400;color:var(--ink-soft);}
 .tpl-gcmp-it.last{outline:2px solid #ffb347;outline-offset:4px;border-radius:6px;background:rgba(255,179,71,.07);}
 .tpl-gcmp-day.last{outline:2px solid #ffb347;outline-offset:2px;border-radius:8px;}
 .tpl-gcmp-ebtn{margin-left:6px;padding:2px 8px;border-radius:7px;border:1px solid rgba(61,216,255,.55);background:rgba(61,216,255,.08);color:#9fe8ff;font:600 10.5px inherit;font-family:inherit;cursor:pointer;vertical-align:middle;}
@@ -3941,13 +3943,14 @@ function tplGcmpRender(){
     ${fi>=0 ? `<label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="tpl-gcmp-near" ${g.near?'checked':''}> Μόνο τα κοντινά (2 πριν και 2 μετά από το «${escHtml((state.tplTemplates.find(t=>t.id===g.focusId)||{}).name||'')}»)</label>` : ''}
     ${list.map(t=>{
       const days = (t.data && t.data.days) || [];
+      const catTxt = [cg, tplShortSub(ctop||'', csub||'')].filter(Boolean).join(' · ');
       return `<div class="tpl-gcmp-prog ${t.id===(g.lastId||g.focusId)?'cur':''}" id="tpl-gcmp-p-${t.id}">
-        <div class="tpl-gcmp-ph"><span><b>${escHtml(t.name)}</b>${t._live?' <span style="font-size:11px;color:#ffb347;">(ανοιχτό τώρα)</span>':''}${t.is_published?'':' <span style="font-size:11px;color:var(--ink-soft);">· κρυφό</span>'}</span>
+        <div class="tpl-gcmp-ph"><span><b>${escHtml(t.name)}</b> <span class="tpl-gcmp-cat">${escHtml(catTxt)}</span>${t._live?' <span style="font-size:11px;color:#ffb347;">(ανοιχτό τώρα)</span>':''}${t.is_published?'':' <span style="font-size:11px;color:var(--ink-soft);">· κρυφό</span>'}</span>
           <button class="btn btn-outline" style="padding:5px 9px;font-size:11px;" data-tpl-gcmp-open="${t.id}">Άνοιγμα →</button></div>
         ${days.map((d,di)=>{ const its = (d.items||[]).map((it,ii)=>({ ...it, _ii:ii })).filter(it=>inSel(tplGroupOf(it)));
           const tag = it=> showTag ? `<span class="tpl-gcmp-tag">${escHtml(tplGroupOf(it))}</span> ` : '';
           const lastDay = g.lastId===t.id && g.lastDi===di;
-          return `<div class="tpl-gcmp-day ${lastDay && g.lastIi==null ? 'last' : ''}"><div class="tpl-gcmp-dl">${di+1}. ${escHtml(d.label||'')}<button type="button" class="tpl-gcmp-dbtn" data-tpl-gcmp-day="${t.id}|${di}">Άνοιγμα ημέρας →</button></div>
+          return `<div class="tpl-gcmp-day ${lastDay && g.lastIi==null ? 'last' : ''}"><div class="tpl-gcmp-dl">${di+1}. ${escHtml(d.label||'')}<div class="tpl-gcmp-dprog">${escHtml(t.name)}<br>${escHtml(catTxt)}</div><button type="button" class="tpl-gcmp-dbtn" data-tpl-gcmp-day="${t.id}|${di}">Άνοιγμα ημέρας →</button></div>
             <div class="tpl-gcmp-its">${its.length ? its.map(it=> it.type==='cardio'
               ? `<div class="tpl-gcmp-it ${lastDay && g.lastIi===it._ii ? 'last' : ''}">${tag(it)}${escHtml(it.equipment||'Αερόβιο')} · ${escHtml(String(it.minutes||''))}′ ${it.mode==='drill'?'DRILL':''} <button type="button" class="tpl-gcmp-ebtn" data-tpl-gcmp-edit="${t.id}|${di}|${it._ii}">✎ Διόρθωση</button></div>`
               : `<div class="tpl-gcmp-it ${lastDay && g.lastIi===it._ii ? 'last' : ''}"><div>${tag(it)}${escHtml(it.exercise||'—')} <button type="button" class="tpl-gcmp-ebtn" data-tpl-gcmp-edit="${t.id}|${di}|${it._ii}">✎ Διόρθωση</button></div><div class="mono">${it.set}×${escHtml(it.rep||'')} · ${escHtml(it.rest||'')} · ${escHtml(it.tempo||'')} · ${escHtml(failureFull(it))}</div>${eqNames(it).length?`<div class="tpl-gcmp-eq">${escHtml(eqNames(it).join(' · '))}</div>`:''}</div>`).join('')
