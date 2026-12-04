@@ -13,7 +13,8 @@ begin
     select id, 'women_more_lower_active_abs_swap_20261205', to_jsonb(x) from public.template_programs x where id=t.id;
     d := t.data;
     foreach dayn in array array[2,5] loop
-      select count(*), min(i) into cnt, src from jsonb_array_elements(a1#>array['days',(dayn-1)::text,'items']) i where i->>'groupLabel' ilike 'ABDOMINALS%';
+      select count(*) into cnt from jsonb_array_elements(a1#>array['days',(dayn-1)::text,'items']) i where i->>'groupLabel' ilike 'ABDOMINALS%';
+      select i into src from jsonb_array_elements(a1#>array['days',(dayn-1)::text,'items']) i where i->>'groupLabel' ilike 'ABDOMINALS%' limit 1;
       if cnt <> 1 then raise exception 'ACTIVE 1 μέρα %: % κοιλιακοί', dayn, cnt; end if;
       if dayn=2 and src->>'exercise' not ilike '%μηχάνημα%' then raise exception 'ACTIVE 1 μέρα 2 δεν έχει κοιλιακούς σε μηχάνημα'; end if;
       if dayn=5 and src->>'exercise' not ilike '%πάγκο%' then raise exception 'ACTIVE 1 μέρα 5 δεν έχει κοιλιακούς σε πάγκο'; end if;
