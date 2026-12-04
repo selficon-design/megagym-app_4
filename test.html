@@ -13389,11 +13389,20 @@ document.addEventListener('keydown', e=>{
   const isB = e.altKey && (e.code==='KeyB' || e.key==='b' || e.key==='B' || e.key==='β');
   if(e.key!=='Escape' && !isB) return;
   if(document.getElementById('tpl-gcmp')){ if(e.key==='Escape'){ e.preventDefault(); tplGcmpClose(true); renderTplFormArea(); } return; }
-  if(state.tab!=='tplbuilder' || !state.tplGcmpLast) return;   // δουλεύει και αφού έκλεισε το πρόγραμμα με «Αποθήκευση»
+  if(state.tab!=='tplbuilder') return;
   if(document.querySelector('.modal-backdrop, .modal')) return;            // ανοιχτό μήνυμα: το Esc πάει εκεί
+  // Αν ο κέρσορας είναι μέσα σε πεδίο: κλείνει το πεδίο (κρατιέται η αλλαγή) και γυρίζει πίσω με ΕΝΑ πάτημα
   const tag = (document.activeElement && document.activeElement.tagName) || '';
-  if(e.key==='Escape' && (tag==='INPUT' || tag==='TEXTAREA' || tag==='SELECT')){ document.activeElement.blur(); return; }
-  e.preventDefault(); tplGcmpBack();
+  if(tag==='INPUT' || tag==='TEXTAREA' || tag==='SELECT') document.activeElement.blur();
+  if(state.tplGcmpLast){ e.preventDefault(); setTimeout(tplGcmpBack, 0); return; }   // ήρθες από τη σύγκριση
+  if(e.key!=='Escape' || !state.tplFormOpen || !document.getElementById('tpl-back-btn')) return;
+  e.preventDefault();
+  setTimeout(()=>{   // ανοιχτό πρόγραμμα χωρίς σύγκριση: πίσω στα έτοιμα προγράμματα, χωρίς να χαθεί τίποτα
+    const b = state.tplBuilder;
+    if(b && b.addForm){ toast('Πρώτα πάτα «Αποθήκευση Αλλαγών» ή «Ακύρωση» στην άσκηση, και μετά Esc για πίσω.', 4000); return; }
+    if(b && tplDirty(b)){ toast('Υπάρχουν αλλαγές που δεν αποθηκεύτηκαν. Πάτα «Αποθήκευση» και μετά Esc για πίσω.', 4500); return; }
+    document.getElementById('tpl-back-btn')?.click();
+  }, 0);
 });
 document.addEventListener('keydown', e=>{
   if(!document.getElementById('flow-screen')) return;
