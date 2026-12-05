@@ -1842,8 +1842,15 @@ const TPL_GENDERS = ['ΑΝΔΡΕΣ','ΓΥΝΑΙΚΕΣ'];
 const TPL_MUSCLE_SUBS = { 'ΑΝΔΡΕΣ': ['ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ','ΜΕ ΕΜΦΑΣΗ ΣΤΟ ΠΑΝΩ ΜΕΡΟΣ ΤΟΥ ΣΩΜΑΤΟΣ'], 'ΓΥΝΑΙΚΕΣ': ['ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ','ΜΕ ΕΜΦΑΣΗ ΣΤΟ ΚΑΤΩ ΜΕΡΟΣ ΤΟΥ ΣΩΜΑΤΟΣ','ΜΕ ΑΚΟΜΗ ΠΕΡΙΣΣΟΤΕΡΗ ΕΜΦΑΣΗ ΣΤΟ ΚΑΤΩ ΜΕΡΟΣ ΤΟΥ ΣΩΜΑΤΟΣ'] };
 // παλιά ονόματα → νέα (ίδια κατηγορία)
 const TPL_SUB_RENAMES = { 'ΓΕΝΙΚΟ':'ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ', 'ΕΜΦΑΣΗ ΣΤΟ ΠΑΝΩ ΣΩΜΑ':'ΜΕ ΕΜΦΑΣΗ ΣΤΟ ΠΑΝΩ ΜΕΡΟΣ ΤΟΥ ΣΩΜΑΤΟΣ', 'ΕΜΦΑΣΗ ΣΤΟ ΚΑΤΩ ΣΩΜΑ':'ΜΕ ΕΜΦΑΣΗ ΣΤΟ ΚΑΤΩ ΜΕΡΟΣ ΤΟΥ ΣΩΜΑΤΟΣ' };
+// «Καύση λίπους με βάρη» έχει τις ίδιες ενδιάμεσες κατηγορίες με την αύξηση μυϊκού ιστού:
+// υποκατηγορία = «ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ · ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ» κ.λπ.
+const TPL_FAT_W = 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ';
+const TPL_FAT_SEP = ' · ';
+function tplIsFatWeights(sub){ return sub===TPL_FAT_W || String(sub||'').startsWith(TPL_FAT_W+TPL_FAT_SEP); }
 function tplSubsFor(top, gender){
-  if(top==='ΑΥΞΗΣΗ ΜΥΙΚΟΥ ΙΣΤΟΥ') return TPL_MUSCLE_SUBS[gender] || TPL_MUSCLE_SUBS['ΑΝΔΡΕΣ'];
+  const muscle = TPL_MUSCLE_SUBS[gender] || TPL_MUSCLE_SUBS['ΑΝΔΡΕΣ'];
+  if(top==='ΑΥΞΗΣΗ ΜΥΙΚΟΥ ΙΣΤΟΥ') return muscle;
+  if(top==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ') return [...muscle.map(m=>TPL_FAT_W+TPL_FAT_SEP+m), ...(TPL_CATEGORIES[top]||[]).filter(x=>x!==TPL_FAT_W)];
   return TPL_CATEGORIES[top] || [];
 }
 const TPL_CATEGORIES = {
@@ -8575,7 +8582,7 @@ function convertTemplateToProgramRecord(t){
   const category = t.top_category === 'ΑΥΞΗΣΗ ΜΥΙΚΟΥ ΙΣΤΟΥ' ? 'muscle' : 'fatburn';
   let subtype = null;
   if(category==='fatburn'){
-    if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ') subtype = 'weights';
+    if(tplIsFatWeights(t.sub_category)) subtype = 'weights';
     else if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ') subtype = 'cardio';
     else if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ ΚΑΙ ΑΕΡΟΒΙΟ') subtype = 'combo';
   }
@@ -11300,6 +11307,7 @@ function tplSubNice(r){
     sub = t && t.sub_category;
   }
   if(!sub && r.category==='muscle' && r.fromTemplate) sub = 'ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ';
+  if(sub && !TPL_SUB_NICE[sub] && sub.startsWith(TPL_FAT_W+TPL_FAT_SEP)) return TPL_SUB_NICE[TPL_FAT_W] + TPL_FAT_SEP + (TPL_SUB_NICE[sub.slice((TPL_FAT_W+TPL_FAT_SEP).length)] || sub.slice((TPL_FAT_W+TPL_FAT_SEP).length));
   return sub ? (TPL_SUB_NICE[sub] || sub) : '';
 }
 /* «ΝΕΟ ΠΡΟΓΡΑΜΜΑ»: πρόγραμμα από ανανέωση/AI που δεν έχει ανοίξει ακόμα σε αυτή τη συσκευή */
@@ -11891,7 +11899,7 @@ function mapTemplateToCustomRecord(t){
   let category = 'muscle', subtype = null;
   if(isFatburn){
     category = 'fatburn';
-    if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ') subtype = 'weights';
+    if(tplIsFatWeights(t.sub_category)) subtype = 'weights';
     else if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ') subtype = 'cardio';
     else subtype = 'combo';
   }
