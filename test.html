@@ -1847,10 +1847,13 @@ const TPL_SUB_RENAMES = { 'ΓΕΝΙΚΟ':'ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ'
 const TPL_FAT_W = 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ';
 const TPL_FAT_SEP = ' · ';
 function tplIsFatWeights(sub){ return sub===TPL_FAT_W || String(sub||'').startsWith(TPL_FAT_W+TPL_FAT_SEP); }
+// «Καύση λίπους με βάρη και αερόβιο» έχει κι αυτή τις ίδιες ενδιάμεσες κατηγορίες
+const TPL_FAT_WC = 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ ΚΑΙ ΑΕΡΟΒΙΟ';
+function tplIsFatCombo(sub){ return sub===TPL_FAT_WC || String(sub||'').startsWith(TPL_FAT_WC+TPL_FAT_SEP); }
 function tplSubsFor(top, gender){
   const muscle = TPL_MUSCLE_SUBS[gender] || TPL_MUSCLE_SUBS['ΑΝΔΡΕΣ'];
   if(top==='ΑΥΞΗΣΗ ΜΥΙΚΟΥ ΙΣΤΟΥ') return muscle;
-  if(top==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ') return [...muscle.map(m=>TPL_FAT_W+TPL_FAT_SEP+m), ...(TPL_CATEGORIES[top]||[]).filter(x=>x!==TPL_FAT_W)];
+  if(top==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ') return [...muscle.map(m=>TPL_FAT_W+TPL_FAT_SEP+m), ...(TPL_CATEGORIES[top]||[]).filter(x=>x!==TPL_FAT_W && x!==TPL_FAT_WC), ...muscle.map(m=>TPL_FAT_WC+TPL_FAT_SEP+m)];
   return TPL_CATEGORIES[top] || [];
 }
 const TPL_CATEGORIES = {
@@ -8585,7 +8588,7 @@ function convertTemplateToProgramRecord(t){
   if(category==='fatburn'){
     if(tplIsFatWeights(t.sub_category)) subtype = 'weights';
     else if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ') subtype = 'cardio';
-    else if(t.sub_category === 'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ ΚΑΙ ΑΕΡΟΒΙΟ') subtype = 'combo';
+    else if(tplIsFatCombo(t.sub_category)) subtype = 'combo';
   }
   const tplDays = (t.data && t.data.days) || [];
   if(subtype === 'cardio'){
@@ -11406,6 +11409,7 @@ function tplSubNice(r){
     sub = t && t.sub_category;
   }
   if(!sub && r.category==='muscle' && r.fromTemplate) sub = 'ΓΥΜΝΑΖΕΙ ΟΛΟ ΤΟ ΣΩΜΑ';
+  if(sub && !TPL_SUB_NICE[sub] && sub.startsWith(TPL_FAT_WC+TPL_FAT_SEP)) return TPL_SUB_NICE[TPL_FAT_WC] + TPL_FAT_SEP + (TPL_SUB_NICE[sub.slice((TPL_FAT_WC+TPL_FAT_SEP).length)] || sub.slice((TPL_FAT_WC+TPL_FAT_SEP).length));
   if(sub && !TPL_SUB_NICE[sub] && sub.startsWith(TPL_FAT_W+TPL_FAT_SEP)) return TPL_SUB_NICE[TPL_FAT_W] + TPL_FAT_SEP + (TPL_SUB_NICE[sub.slice((TPL_FAT_W+TPL_FAT_SEP).length)] || sub.slice((TPL_FAT_W+TPL_FAT_SEP).length));
   return sub ? (TPL_SUB_NICE[sub] || sub) : '';
 }
