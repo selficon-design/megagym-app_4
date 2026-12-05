@@ -5170,6 +5170,7 @@ function renderNav(){
   ];
   items.push({id:'tplpreview', label:'Βιβλιοθήκη Έτοιμων Προγραμμάτων TRANSFORMATION', icon:ICON.history});
   if(auth.role === 'owner'){
+    items.push({id:'notes', label:'Σημειωματάριο', icon:ICON.plan});
     items.push({id:'tplbuilder', label:'Έτοιμα Προγράμματα TRANSFORMATION', icon:ICON.key});
     items.push({id:'tplchart', label:'Οργανόγραμμα Προγραμμάτων', icon:ICON.plan});
     items.push({id:'libcats', label:'Κατηγορίες Βιβλιοθήκης', icon:ICON.plan});
@@ -10291,6 +10292,84 @@ function bindLibUploadButtons(onDone){
   });
 }
 
+/* ===== Σημειωματάριο ιδιοκτήτη: αριθμημένες σημειώσεις με ημερομηνία ===== */
+let notesCache = null, notesEditId = null;
+async function loadNotes(){
+  const { data, error } = await sb.from('owner_notes').select('*').order('num', { ascending:true });
+  if(error){ toast('Σημειωματάριο: '+error.message, 4000); notesCache = notesCache || []; return; }
+  notesCache = data || [];
+}
+function noteDateTxt(d){ const p = String(d||'').split('-'); return p.length===3 ? `${+p[2]}/${+p[1]}/${p[0]}` : (d||''); }
+function renderNotesTab(){
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <h1 style="margin-bottom:2px;">Σημειωματάριο</h1>
+    <div class="sub" style="margin-bottom:18px;">Αριθμημένες σημειώσεις με ημερομηνία. Τις βλέπεις μόνο εσύ.</div>
+    <div style="max-width:860px;">
+      <div class="panel pad" style="margin-bottom:16px;">
+        <textarea id="note-new" rows="3" placeholder="Γράψε νέα σημείωση…" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(3,11,18,.78);color:var(--ink);font:inherit;resize:vertical;"></textarea>
+        <button type="button" class="btn btn-primary" id="note-add" style="margin-top:10px;width:100%;">Προσθήκη σημείωσης</button>
+      </div>
+      <div id="notes-list"><div style="color:var(--ink-soft);">Φόρτωση...</div></div>
+    </div>`;
+  document.getElementById('note-add').addEventListener('click', addNote);
+  document.getElementById('note-new').addEventListener('keydown', e=>{ if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); addNote(); } });
+  loadNotes().then(()=>{ if(state.tab==='notes') renderNotesList(); });
+}
+function renderNotesList(){
+  const box = document.getElementById('notes-list'); if(!box) return;
+  const list = notesCache || [];
+  if(!list.length){ box.innerHTML = `<div class="tpl-empty">Καμία σημείωση ακόμα.</div>`; return; }
+  box.innerHTML = list.map(n=>`
+    <div class="panel pad" style="margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="font-weight:800;color:var(--cyan-soft,#8fe3ff);">Σημείωση ${n.num}</div>
+        <div style="font-size:12px;color:var(--ink-soft);">${escHtml(noteDateTxt(n.note_date))}</div>
+        <div style="flex:1;"></div>
+        ${notesEditId===n.id ? '' : `<button type="button" class="btn btn-outline" data-note-edit="${n.id}" style="padding:6px 12px;">Διόρθωση</button>
+        <button type="button" class="btn btn-outline" data-note-del="${n.id}" style="padding:6px 12px;">Διαγραφή</button>`}
+      </div>
+      ${notesEditId===n.id ? `
+        <textarea id="note-edit-txt" rows="4" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(3,11,18,.78);color:var(--ink);font:inherit;resize:vertical;">${escHtml(n.body)}</textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="btn btn-primary" id="note-edit-save">Αποθήκευση</button><button type="button" class="btn btn-outline" id="note-edit-cancel">Άκυρο</button></div>`
+      : `<div style="white-space:pre-wrap;line-height:1.55;">${escHtml(n.body)}</div>`}
+    </div>`).join('');
+  box.querySelectorAll('[data-note-edit]').forEach(b=>b.addEventListener('click', ()=>{ notesEditId = Number(b.getAttribute('data-note-edit')); renderNotesList(); document.getElementById('note-edit-txt')?.focus(); }));
+  box.querySelectorAll('[data-note-del]').forEach(b=>b.addEventListener('click', ()=>deleteNote(Number(b.getAttribute('data-note-del')))));
+  document.getElementById('note-edit-cancel')?.addEventListener('click', ()=>{ notesEditId = null; renderNotesList(); });
+  document.getElementById('note-edit-save')?.addEventListener('click', saveNoteEdit);
+}
+async function addNote(){
+  const ta = document.getElementById('note-new'); const body = (ta && ta.value || '').trim();
+  if(!body){ toast('Γράψε πρώτα τη σημείωση.'); return; }
+  const btn = document.getElementById('note-add'); if(btn) btn.disabled = true;
+  const num = Math.max(0, ...(notesCache||[]).map(n=>n.num||0)) + 1;
+  const { error } = await sb.from('owner_notes').insert({ num, body });
+  if(btn) btn.disabled = false;
+  if(error){ toast('Δεν αποθηκεύτηκε: '+error.message, 4000); return; }
+  ta.value = ''; toast('Σημείωση '+num+' αποθηκεύτηκε.');
+  await loadNotes(); renderNotesList();
+}
+async function saveNoteEdit(){
+  const body = (document.getElementById('note-edit-txt')?.value || '').trim();
+  if(!body){ toast('Η σημείωση δεν μπορεί να είναι κενή.'); return; }
+  const { error } = await sb.from('owner_notes').update({ body, updated_at: new Date().toISOString() }).eq('id', notesEditId);
+  if(error){ toast('Δεν αποθηκεύτηκε: '+error.message, 4000); return; }
+  notesEditId = null; toast('Αποθηκεύτηκε.'); await loadNotes(); renderNotesList();
+}
+function deleteNote(id){
+  const n = (notesCache||[]).find(x=>x.id===id); if(!n) return;
+  state.choiceModal = { icon:'', color:'#ff8b90', title:'ΔΙΑΓΡΑΦΗ ΣΗΜΕΙΩΣΗΣ',
+    html:`<p style="font-size:14px;line-height:1.6;color:#eefcff;margin-bottom:16px;">Να σβηστεί η <b>Σημείωση ${n.num}</b>;</p>`,
+    yes:{ label:'ΔΙΑΓΡΑΦΗ', fn: async ()=>{
+      const { error } = await sb.from('owner_notes').delete().eq('id', id);
+      if(error){ toast('Δεν σβήστηκε: '+error.message, 4000); return; }
+      toast('Η σημείωση σβήστηκε.'); await loadNotes(); renderNotesList();
+    } },
+    cancelLabel:'ΑΚΥΡΟ' };
+  renderModal();
+}
+
 function renderLibCatsTab(){
   const main = document.getElementById('main');
   main.innerHTML = `
@@ -13449,6 +13528,8 @@ function render(skipNav){
     renderEqMediaTab();
   } else if(state.tab==='libcats' && auth.role==='owner'){
     renderLibCatsTab();
+  } else if(state.tab==='notes' && auth.role==='owner'){
+    renderNotesTab();
   } else if(state.tab==='airules' && auth.role==='owner'){
     aiRules.loaded = false;
     renderAiRulesTab();
