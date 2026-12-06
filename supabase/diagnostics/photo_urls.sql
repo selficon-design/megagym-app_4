@@ -1,0 +1,1 @@
+select gender, right(sub_category,25) sub, name, photo_url from public.template_programs where photo_url is not null and top_category='ΑΥΞΗΣΗ ΜΥΙΚΟΥ ΙΣΤΟΥ' and name in ('ACTIVE 1','POWER 1') order by 1,2 limit 6
