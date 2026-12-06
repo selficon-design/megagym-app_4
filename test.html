@@ -2822,7 +2822,7 @@ async function renderTplPreviewTab(){
   const jump = state.tplLibJump && state.tplTemplates.find(x=>x.id===state.tplLibJump);
   state.tplLibJump = null;
   state.tplLibReturnId = jump ? jump.id : null;
-  if(jump) state.tplLibNav = { view:'programs', gender: jump.gender, topCategory: jump.top_category, subCategory: jump.sub_category || null, programId:null, dayIndex:null, itemIndex:null };
+  if(jump) state.tplLibNav = { view:'programs', gender: jump.gender, topCategory: jump.top_category, subCategory: jump.sub_category || null, fatType: (jump.top_category==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ' && String(jump.sub_category||'').includes(TPL_FAT_SEP)) ? (tplIsFatCombo(jump.sub_category) ? TPL_FAT_WC : TPL_FAT_W) : null, programId:null, dayIndex:null, itemIndex:null };
   renderTplLibMain();
   if(jump){ // η σελίδα της κατηγορίας με τη φωτογραφία του προγράμματος· πηγαίνουμε στην κάρτα του
     const card = document.getElementById('tpllib-card-'+jump.id);
@@ -11991,6 +11991,7 @@ function renderTplLibMain(){
   let html = '';
   if(nav.view==='gender') html = renderTplLibGenderView();
   else if(nav.view==='topcat') html = renderTplLibTopCatView();
+  else if(nav.view==='fattype') html = renderTplLibFatTypeView();
   else if(nav.view==='subcat') html = renderTplLibSubCatView();
   else if(nav.view==='programs') html = renderTplLibProgramsView();
   else if(nav.view==='detail') html = renderTplLibDetailView();
@@ -12318,15 +12319,43 @@ function renderTplLibTopCatView(){
     }`;
 }
 
+// Καύση λίπους: πρώτα ο τύπος (με βάρη / με βάρη και αερόβιο / μόνο αερόβιο), μετά η έμφαση στο σώμα
+function renderTplLibFatTypeView(){
+  const { gender } = state.tplLibNav;
+  const top = 'ΚΑΥΣΗΣ ΛΙΠΟΥΣ';
+  const types = [
+    { key:TPL_FAT_W,  title:'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ',            match: s=>tplIsFatWeights(s) },
+    { key:TPL_FAT_WC, title:'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΒΑΡΗ ΚΑΙ ΑΕΡΟΒΙΟ', match: s=>tplIsFatCombo(s) },
+    { key:'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ', title:'ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΟΝΟ ΜΕ ΑΕΡΟΒΙΟ', match: s=>s==='ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ' }
+  ].filter(ty=>state.tplTemplates.some(t=>t.gender===gender && t.top_category===top && ty.match(t.sub_category||'') && !tplCategoryProblem(t)));
+  return `
+    <div class="auth-back" data-tpllib-back="topcat">${ICON.back}Κατηγορίες</div>
+    <div class="topbar"><div><h1>Προγράμματα ΚΑΥΣΗΣ ΛΙΠΟΥΣ — ${escHtml(gender)}</h1></div></div>
+    ${types.length===0 ? tplLibEmptyState('Δεν υπάρχουν ακόμα προγράμματα εδώ.') : types.map(ty=>{ const lc = libCat(gender, top, ty.key) || {};
+      return `
+      <div class="panel" style="margin-bottom:16px;overflow:hidden;">
+        ${tplPhotoBlock(lc.photo_url, 'ΦΩΤΟΓΡΑΦΙΑ ΚΑΤΗΓΟΡΙΑΣ')}
+        <div class="pad">
+          <div class="set-box" style="margin-bottom:8px;">ΚΑΥΣΗ ΛΙΠΟΥΣ</div>
+          <h3 style="font-size:16px;margin-bottom:10px;">${escHtml(ty.title)}</h3>
+          ${lc.description ? `<div class="info-card"><div class="lbl">Περιγραφή</div><div class="txt">${escNL(lc.description)}</div></div>`:''}
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;" data-tpllib-fattype="${escAttr(ty.key)}">ΕΠΙΛΟΓΗ</button>
+        </div>
+      </div>`; }).join('')}`;
+}
+
 function renderTplLibSubCatView(){
   const { gender, topCategory } = state.tplLibNav;
   // Μόνο οι επίσημες υποκατηγορίες, με σταθερή σειρά
+  const fatType = topCategory==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ' ? state.tplLibNav.fatType : null;
   const subs = tplSubsFor(topCategory, gender)
+    .filter(sc=>!fatType || sc.startsWith(fatType+TPL_FAT_SEP))
     .map(sc=>state.tplTemplates.find(t=>t.gender===gender && t.top_category===topCategory && t.sub_category===sc))
     .filter(Boolean);
+  const subTitle = sc => fatType ? sc.slice((fatType+TPL_FAT_SEP).length) : sc;
   return `
-    <div class="auth-back" data-tpllib-back="topcat">${ICON.back}Κατηγορίες</div>
-    <div class="topbar"><div><h1>Προγράμματα ${escHtml(topCategory)} — ${escHtml(gender)}</h1></div></div>
+    <div class="auth-back" data-tpllib-back="${fatType?'fattype':'topcat'}">${ICON.back}${fatType?'Καύση λίπους':'Κατηγορίες'}</div>
+    <div class="topbar"><div><h1>Προγράμματα ${escHtml(fatType || topCategory)} — ${escHtml(gender)}</h1></div></div>
     ${subs.map(t=>{ const lc = libCat(gender, topCategory, t.sub_category) || {};
       const desc = lc.description || t.sub_category_description, res = lc.results || t.sub_category_results;
       return `
@@ -12334,7 +12363,7 @@ function renderTplLibSubCatView(){
         ${tplPhotoBlock(lc.photo_url || t.sub_category_photo_url, 'ΦΩΤΟΓΡΑΦΙΑ ΚΑΤΗΓΟΡΙΑΣ')}
         <div class="pad">
           <div class="set-box" style="margin-bottom:8px;">ΚΑΤΗΓΟΡΙΑ</div>
-          <h3 style="font-size:16px;margin-bottom:10px;">${escHtml(t.sub_category)}</h3>
+          <h3 style="font-size:16px;margin-bottom:10px;">${escHtml(subTitle(t.sub_category))}</h3>
           ${desc ? `<div class="info-card"><div class="lbl">Περιγραφή</div><div class="txt">${escNL(desc)}</div></div>`:''}
           ${res ? `<div class="info-card"><div class="lbl">Αποτελέσματα</div><div class="txt">${escNL(res)}</div></div>`:''}
           <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;" data-tpllib-subcat="${escAttr(t.sub_category)}">ΠΡΟΒΟΛΗ ΠΡΟΓΡΑΜΜΑΤΩΝ</button>
@@ -12348,7 +12377,7 @@ function renderTplLibProgramsView(){
   const progs = state.tplTemplates
     .filter(t=>t.gender===gender && t.top_category===topCategory && (hasSub ? t.sub_category===subCategory : true))
     .sort(tplOrderCmp);
-  const backTarget = hasSub ? 'subcat' : 'topcat';
+  const backTarget = topCategory==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ' && !state.tplLibNav.fatType ? 'fattype' : (hasSub ? 'subcat' : 'topcat');
   return `
     <div class="auth-back" data-tpllib-back="${backTarget}">${ICON.back}Κατηγορία</div>
     <div class="topbar"><div><h1>${escHtml(subCategory || topCategory)}</h1></div></div>
@@ -12498,9 +12527,18 @@ function bindTplLibEvents(){
     el.addEventListener('click', ()=>{
       const cat = el.getAttribute('data-tpllib-topcat');
       state.tplLibNav.topCategory = cat;
+      state.tplLibNav.fatType = null;
       const hasSub = tplSubsFor(cat, state.tplLibNav.gender).length>0;
-      state.tplLibNav.view = hasSub ? 'subcat' : 'programs';
+      state.tplLibNav.view = cat==='ΚΑΥΣΗΣ ΛΙΠΟΥΣ' ? 'fattype' : (hasSub ? 'subcat' : 'programs');
       state.tplLibNav.subCategory = hasSub ? null : null;
+      renderTplLibMain();
+    });
+  });
+  document.querySelectorAll('[data-tpllib-fattype]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const ft = el.getAttribute('data-tpllib-fattype');
+      if(ft===TPL_FAT_W || ft===TPL_FAT_WC){ state.tplLibNav.fatType = ft; state.tplLibNav.subCategory = null; state.tplLibNav.view = 'subcat'; }
+      else { state.tplLibNav.fatType = null; state.tplLibNav.subCategory = ft; state.tplLibNav.view = 'programs'; }
       renderTplLibMain();
     });
   });
@@ -12545,7 +12583,8 @@ function bindTplLibEvents(){
       const target = el.getAttribute('data-tpllib-back');
       state.tplLibNav.view = target;
       if(target==='gender'){ state.tplLibNav = { view:'gender', gender:null, topCategory:null, subCategory:null, programId:null, dayIndex:null, itemIndex:null }; }
-      else if(target==='topcat'){ state.tplLibNav.topCategory=null; state.tplLibNav.subCategory=null; state.tplLibNav.programId=null; }
+      else if(target==='topcat'){ state.tplLibNav.topCategory=null; state.tplLibNav.subCategory=null; state.tplLibNav.programId=null; state.tplLibNav.fatType=null; }
+      else if(target==='fattype'){ state.tplLibNav.fatType=null; state.tplLibNav.subCategory=null; state.tplLibNav.programId=null; }
       else if(target==='subcat'){ state.tplLibNav.subCategory=null; state.tplLibNav.programId=null; }
       else if(target==='programs'){ state.tplLibNav.programId=null; }
       else if(target==='detail'){ state.tplLibNav.dayIndex=null; }
