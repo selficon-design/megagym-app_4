@@ -4744,10 +4744,16 @@ async function submitTplProgram(opts){
   }
 }
 
+// Πλαίσιο κάρτας: καύση λίπους με βάρη (και βάρη+αερόβιο) → έντονο πορτοκαλί, μόνο αερόβιο → πράσινο
+function tplCardFrameCss(t){
+  if(t.top_category!=='ΚΑΥΣΗΣ ΛΙΠΟΥΣ') return '';
+  const c = (t.sub_category==='ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ') ? '#22c55e' : '#ff7a00';
+  return `border:2px solid ${c};box-shadow:0 0 0 1px ${c}55, 0 0 14px ${c}40;`;
+}
 function tplListCardHtml(t, idx, count){
   const pos = idx!=null ? `<div class="tpl-pos"><button type="button" class="eq-arrow" data-tpl-order="${escAttr(t.id)}:-1" ${idx===0?'disabled':''} title="Πιο πάνω">▲</button><b>${idx+1}</b><button type="button" class="eq-arrow" data-tpl-order="${escAttr(t.id)}:1" ${idx>=count-1?'disabled':''} title="Πιο κάτω">▼</button></div>` : '';
   return `
-        <div class="tl-card ${state.tplHighlightId===t.id?'tpl-hl':''}" style="margin-bottom:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="tl-card ${state.tplHighlightId===t.id?'tpl-hl':''}" style="${tplCardFrameCss(t)}margin-bottom:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           ${pos}
           ${t.photo_url ? `<img class="tpl-thumb" src="${escAttr(t.photo_url)}" alt="" loading="lazy" data-tpl-thumb="${escAttr(t.photo_url)}" title="Μεγέθυνση">` : `<div class="tpl-thumb empty">χωρίς<br>φωτογραφία</div>`}
           <div style="flex:1;min-width:180px;">
