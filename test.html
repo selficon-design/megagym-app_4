@@ -824,8 +824,8 @@ body.hand-mode :is(input[type=text], input[type=number], input:not([type]), text
 .tpl-gender-switch button span{display:inline-block;margin-left:5px;padding:0 7px;border-radius:999px;background:rgba(61,216,255,.15);font-size:11px;}
 .tpl-gender-switch button.active{opacity:1;border-color:var(--cyan);background:var(--cyan);color:#04121c;box-shadow:0 0 16px rgba(61,216,255,.55);}
 .tpl-gender-switch button.active span{background:rgba(4,18,28,.2);}
-.tpl-gender-switch button.fatw{border-color:#ff7a00;color:#ffb066;}
-.tpl-gender-switch button.fatw.active{background:#ff7a00;border-color:#ff7a00;color:#111;box-shadow:0 0 16px rgba(255,122,0,.55);}
+.tpl-gender-switch button.fatw{border-color:#facc15;color:#fde68a;}
+.tpl-gender-switch button.fatw.active{background:#facc15;border-color:#facc15;color:#1a1400;box-shadow:0 0 16px rgba(250,204,21,.55);}
 .tpl-gender-switch button.fatc{border-color:#22c55e;color:#86efac;}
 .tpl-gender-switch button.fatc.active{background:#22c55e;border-color:#22c55e;color:#06210f;box-shadow:0 0 16px rgba(34,197,94,.55);}
 .tpl-gender-switch button.orphan{border-color:#ff9f1a;color:#ffc465;}
@@ -4749,10 +4749,10 @@ async function submitTplProgram(opts){
   }
 }
 
-// Πλαίσιο κάρτας: καύση λίπους με βάρη (και βάρη+αερόβιο) → έντονο πορτοκαλί, μόνο αερόβιο → πράσινο
+// Πλαίσιο κάρτας: καύση λίπους με βάρη (και βάρη+αερόβιο) → έντονο κίτρινο, μόνο αερόβιο → πράσινο
 function tplCardFrameCss(t){
   if(t.top_category!=='ΚΑΥΣΗΣ ΛΙΠΟΥΣ') return '';
-  const c = (t.sub_category==='ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ') ? '#22c55e' : '#ff7a00';
+  const c = (t.sub_category==='ΚΑΥΣΗ ΛΙΠΟΥΣ ΜΕ ΑΕΡΟΒΙΟ') ? '#22c55e' : '#facc15';
   return `border:2px solid ${c};box-shadow:0 0 0 1px ${c}55, 0 0 14px ${c}40;`;
 }
 function tplListCardHtml(t, idx, count){
